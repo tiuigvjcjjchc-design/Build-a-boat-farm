@@ -1,0 +1,83 @@
+-- LocalScript
+local player = game.Players.LocalPlayer
+local farming = false
+local respawnConnection
+local targetPosition = Vector3.new(-46.13, 8.62, 3618.45)
+
+-- Function to toggle collisions
+local function setCollisions(state)
+	local char = player.Character
+	if char then
+		for _, part in ipairs(char:GetDescendants()) do
+			if part:IsA("BasePart") then
+				part.CanCollide = state
+			end
+		end
+	end
+end
+
+-- Function to teleport to target
+local function teleportToTarget()
+	local char = player.Character
+	if char and char:FindFirstChild("HumanoidRootPart") then
+		char:MoveTo(targetPosition)
+	end
+end
+
+-- GUI creation (persists through respawn)
+local screenGui = Instance.new("ScreenGui")
+screenGui.Name = "FarmGUI"
+screenGui.ResetOnSpawn = false -- stays after respawn
+screenGui.Parent = player:WaitForChild("PlayerGui")
+
+local startButton = Instance.new("TextButton", screenGui)
+startButton.Size = UDim2.new(0, 120, 0, 40)
+startButton.Position = UDim2.new(0, 20, 0, 140)
+startButton.BackgroundColor3 = Color3.fromRGB(30, 120, 30)
+startButton.TextColor3 = Color3.fromRGB(255, 255, 255)
+startButton.Font = Enum.Font.Code
+startButton.TextScaled = true
+startButton.Text = "Start Farm"
+
+local stopButton = Instance.new("TextButton", screenGui)
+stopButton.Size = UDim2.new(0, 120, 0, 40)
+stopButton.Position = UDim2.new(0, 20, 0, 190)
+stopButton.BackgroundColor3 = Color3.fromRGB(120, 30, 30)
+stopButton.TextColor3 = Color3.fromRGB(255, 255, 255)
+stopButton.Font = Enum.Font.Code
+stopButton.TextScaled = true
+stopButton.Text = "Stop Farm"
+
+-- Function to start farming
+local function startFarming()
+	if farming then return end
+	farming = true
+	startButton.Text = "Farming..."
+	setCollisions(false)
+	teleportToTarget()
+
+	-- Listen for respawn
+	if respawnConnection then respawnConnection:Disconnect() end
+	respawnConnection = player.CharacterAdded:Connect(function()
+		task.wait(0.5) -- small delay so char loads
+		if farming then
+			setCollisions(false)
+			teleportToTarget()
+		end
+	end)
+end
+
+-- Function to stop farming
+local function stopFarming()
+	farming = false
+	startButton.Text = "Start Farm"
+	if respawnConnection then
+		respawnConnection:Disconnect()
+		respawnConnection = nil
+	end
+	setCollisions(true)
+end
+
+-- Button connections
+startButton.MouseButton1Click:Connect(startFarming)
+stopButton.MouseButton1Click:Connect(stopFarming)
